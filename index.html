@@ -78,9 +78,9 @@ $('#labelPdf').addEventListener('change',async e=>{
 });
 $('#applyPdf').addEventListener('click',()=>{
  const t=extractedPdfText.normalize('NFC');
- const shipment=findMatch(/Envio\\s*:\\s*([0-9\\s]+)/i,t).replace(/\\s/g,'');
- let customer=findMatch(/(?:Cliente|Destinatário|Destinatario)\\s*:?\\s*([A-ZÀ-Ú][A-ZÀ-Úa-zà-ú' -]{3,}?)(?=\\s+(?:Código|Codigo|Pedido|Envio|Rua|Av\\.|CEP|CPF)|$)/i,t);
- if(!customer){const cm=t.match(/^\\s*([A-ZÀ-Ú][A-ZÀ-Ú ]{3,}?)\\s+(?=CIDADE[- ]UF|CIDADE|DESTINATÁRIO)/i);if(cm)customer=cm[1].trim();}
+ const shipment=findMatch(/Envio\s*:\s*([0-9\s]+)/i,t).replace(/\s/g,'');
+ let customer=findMatch(/(?:Cliente|Destinatário|Destinatario)\s*:?\s*([A-ZÀ-Ú][A-ZÀ-Úa-zà-ú' -]{3,}?)(?=\s+(?:Código|Codigo|Pedido|Envio|Rua|Av\.|CEP|CPF)|$)/i,t);
+ if(!customer){const cm=t.match(/^\s*([A-ZÀ-Ú][A-ZÀ-Ú ]{3,}?)\s+(?=CIDADE[- ]UF|CIDADE|DESTINATÁRIO)/i);if(cm)customer=cm[1].trim();}
  const stateMap={'AC':'AC','AL':'AL','AP':'AP','AM':'AM','BA':'BA','CE':'CE','DF':'DF','ES':'ES','GO':'GO','MA':'MA','MT':'MT','MS':'MS','MG':'MG','PA':'PA','PB':'PB','PR':'PR','PE':'PE','PI':'PI','RJ':'RJ','RN':'RN','RS':'RS','RO':'RO','RR':'RR','SC':'SC','SP':'SP','SE':'SE','TO':'TO','Acre':'AC','Alagoas':'AL','Amapá':'AP','Amazonas':'AM','Bahia':'BA','Ceará':'CE','Distrito Federal':'DF','Espírito Santo':'ES','Goiás':'GO','Maranhão':'MA','Mato Grosso':'MT','Mato Grosso do Sul':'MS','Minas Gerais':'MG','Pará':'PA','Paraíba':'PB','Paraná':'PR','Pernambuco':'PE','Piauí':'PI','Rio de Janeiro':'RJ','Rio Grande do Norte':'RN','Rio Grande do Sul':'RS','Rondônia':'RO','Roraima':'RR','Santa Catarina':'SC','São Paulo':'SP','Sergipe':'SE','Tocantins':'TO'};
  const stateNames=Object.keys(stateMap).sort((a,b)=>b.length-a.length).join('|');
  const destPatterns=[
@@ -97,7 +97,7 @@ $('#applyPdf').addEventListener('click',()=>{
  if(customer)$('[name="customer"]').value=customer;
  if(city)$('[name="city"]').value=city;
  if(uf)$('[name="state"]').value=uf;
- if(dateMatch){const mm=monthMap[dateMatch[2].toLowerCase()];const years=[...t.matchAll(/\\b20\\d{2}\\b/g)].map(x=>Number(x[0]));const year=years.length?years[0]:new Date().getFullYear();$('[name="deadline"]').value=year+'-'+mm+'-'+dateMatch[1].padStart(2,'0');}
+ if(dateMatch){const mm=monthMap[dateMatch[2].toLowerCase()];const years=[...t.matchAll(/\b20\d{2}\b/g)].map(x=>Number(x[0]));const year=years.length?years[0]:new Date().getFullYear();$('[name="deadline"]').value=year+'-'+mm+'-'+dateMatch[1].padStart(2,'0');}
  const hhmm=timeMatch&&(timeMatch[1]||timeMatch[2]);if(hhmm)$('[name="cutoff"]').value=hhmm;
  const missing=[];if(!city||!uf)missing.push('cidade/estado');if(!dateMatch)missing.push('data limite');if(!hhmm)missing.push('horário limite');
  $('#pdfStatus').textContent=missing.length?'Leitura parcial. Não foi possível identificar: '+missing.join(', ')+'. Confira o texto extraído e preencha esses campos manualmente.':'Dados extraídos. Confira todos os campos antes de registrar o pedido.';
