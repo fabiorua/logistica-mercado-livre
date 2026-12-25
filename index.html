@@ -80,7 +80,7 @@ $('#applyPdf').addEventListener('click',()=>{
  const t=extractedPdfText.normalize('NFC');
  const shipment=findMatch(/Envio\s*:\s*([0-9\s]+)/i,t).replace(/\s/g,'');
  let customer=findMatch(/(?:Cliente|Destinatário|Destinatario)\s*:?\s*([A-ZÀ-Ú][A-ZÀ-Úa-zà-ú' -]{3,}?)(?=\s+(?:Código|Codigo|Pedido|Envio|Rua|Av\.|CEP|CPF)|$)/i,t);
- const nameBeforeCity=t.match(/([A-ZÀ-Ú]+(?:\\s+[A-ZÀ-Ú]+){1,4})\\s+CIDADE[- ]UF\\s+DESTINATÁRIO/i);
+ const nameBeforeCity=t.match(/([A-ZÀ-Ú]+(?:\s+[A-ZÀ-Ú]+){1,4})\s+CIDADE[- ]UF\s+DESTINATÁRIO/i);
  if(nameBeforeCity)customer=nameBeforeCity[1].trim();
  if(!customer){const cm=t.match(/^\s*([A-ZÀ-Ú][A-ZÀ-Ú ]{3,}?)\s+(?=CIDADE[- ]UF|CIDADE|DESTINATÁRIO)/i);if(cm)customer=cm[1].trim();}
  const stateMap={'AC':'AC','AL':'AL','AP':'AP','AM':'AM','BA':'BA','CE':'CE','DF':'DF','ES':'ES','GO':'GO','MA':'MA','MT':'MT','MS':'MS','MG':'MG','PA':'PA','PB':'PB','PR':'PR','PE':'PE','PI':'PI','RJ':'RJ','RN':'RN','RS':'RS','RO':'RO','RR':'RR','SC':'SC','SP':'SP','SE':'SE','TO':'TO','Acre':'AC','Alagoas':'AL','Amapá':'AP','Amazonas':'AM','Bahia':'BA','Ceará':'CE','Distrito Federal':'DF','Espírito Santo':'ES','Goiás':'GO','Maranhão':'MA','Mato Grosso':'MT','Mato Grosso do Sul':'MS','Minas Gerais':'MG','Pará':'PA','Paraíba':'PB','Paraná':'PR','Pernambuco':'PE','Piauí':'PI','Rio de Janeiro':'RJ','Rio Grande do Norte':'RN','Rio Grande do Sul':'RS','Rondônia':'RO','Roraima':'RR','Santa Catarina':'SC','São Paulo':'SP','Sergipe':'SE','Tocantins':'TO'};
