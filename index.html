@@ -88,9 +88,10 @@ $('#applyPdf').addEventListener('click',()=>{
  ];
  let city='',uf='';
  for(const re of destPatterns){const m=t.match(re);if(m){city=m[1].trim();const key=Object.keys(stateMap).find(k=>k.toLowerCase()===m[2].toLowerCase());if(key)uf=stateMap[key];break;}}
- const dateMatch=t.match(/Despachar\\s*:\\s*(?:[A-Za-zÀ-ÿ]{3,}\\s*)?(\\d{1,2})\\s*[\\/-]\\s*(jan|january|fev|feb|february|mar|march|abr|apr|april|mai|may|jun|june|jul|july|ago|aug|august|set|sep|september|out|oct|october|nov|november|dez|dec|december)\\b/i);
+ const datePattern=/(?:Despachar\\s*:\\s*[^\\n]{0,80}?)?(\\d{1,2})\\s*[\\/-]\\s*(jan|january|fev|feb|february|mar|march|abr|apr|april|mai|may|jun|june|jul|july|ago|aug|august|set|sep|september|out|oct|october|nov|november|dez|dec|december)\\b/i;
+ const dateMatch=t.match(datePattern);
  const monthMap={jan:'01',january:'01',fev:'02',feb:'02',february:'02',mar:'03',march:'03',abr:'04',apr:'04',april:'04',mai:'05',may:'05',jun:'06',june:'06',jul:'07',july:'07',ago:'08',aug:'08',august:'08',set:'09',sep:'09',september:'09',out:'10',oct:'10',october:'10',nov:'11',november:'11',dez:'12',dec:'12',december:'12'};
- const timeMatch=t.match(/antes\\s+das?\\s*(\\d{1,2}:\\d{2})\\s*h?|(?:até|ate)\\s+as?\\s*(\\d{1,2}:\\d{2})\\s*h?/i);
+ const timeMatch=t.match(/(?:antes\\s+das?|até\\s+as?|ate\\s+as?)\\s*(\\d{1,2}:\\d{2})\\s*h?/i) || t.match(/\\b(\\d{1,2}:\\d{2})\\s*h\\b/i);
  if(shipment)$('[name="number"]').value=shipment;
  if(customer)$('[name="customer"]').value=customer;
  if(city)$('[name="city"]').value=city;
