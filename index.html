@@ -13,6 +13,11 @@
 <div class="stats"><div class="stat"><b id="countProducts">0</b><small>Produtos cadastrados</small></div><div class="stat"><b id="countOrders">0</b><small>Pedidos registrados</small></div><div class="stat"><b id="countPending">0</b><small>Pedidos pendentes</small></div><div class="stat"><b id="countUnits">0</b><small>Unidades em estoque</small></div></div>
 <nav class="tabs"><button class="active" data-tab="orders">Pedidos</button><button data-tab="products">Produtos e estoque</button></nav>
 <section id="orders">
+<div class="panel"><h2>Importar etiqueta em PDF</h2>
+<div class="field"><label>Selecione a etiqueta PDF do Mercado Livre</label><input id="labelPdf" type="file" accept="application/pdf,.pdf"></div>
+<div id="pdfStatus" class="muted" style="margin-top:10px">Selecione um arquivo PDF para extrair as informações da etiqueta.</div>
+<div id="pdfPreview" class="hidden" style="margin-top:12px"><div class="notice">Confira os dados extraídos antes de registrar o pedido. A leitura automática pode exigir correção manual.</div><div id="pdfExtracted" class="muted" style="white-space:pre-wrap;max-height:180px;overflow:auto"></div><button type="button" class="btn primary" id="applyPdf" style="margin-top:12px">Preencher dados do pedido</button></div>
+</div>
 <div class="panel"><h2>Novo pedido</h2><form id="orderForm" class="grid">
 <div class="field"><label>Cliente</label><input name="customer" required placeholder="Nome do cliente"></div>
 <div class="field"><label>Número do pedido / envio</label><input name="number" required placeholder="Código do pedido"></div>
@@ -51,4 +56,41 @@ function showDraft(){$('#orderItems').innerHTML=draft.length?draft.map(x=>'<div>
 $('#orderForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),number=String(f.get('number')).trim();if(db.orders.some(o=>o.number.toLowerCase()===number.toLowerCase()))return alert('Este número de pedido já foi registrado.');if(!draft.length)return alert('Adicione pelo menos um produto ao pedido.');const origin=f.get('origin');for(const item of draft){const p=db.products.find(x=>x.id===item.productId);if(!p||p[origin]<item.qty)return alert('Estoque insuficiente para '+item.name+' no local '+origin+'.');}db.orders.push({id:crypto.randomUUID(),customer:String(f.get('customer')).trim(),number,origin,city:String(f.get('city')).trim(),state:String(f.get('state')).trim().toUpperCase(),deadline:f.get('deadline'),cutoff:f.get('cutoff'),items:draft.map(x=>({...x})),status:'Pendente',createdAt:new Date().toISOString()});draft=[];e.target.reset();showDraft();save()});
 $('#ordersBody').addEventListener('click',e=>{const id=e.target.dataset.confirm;if(!id)return;const o=db.orders.find(x=>x.id===id);if(!o||o.status!=='Pendente')return;for(const item of o.items){const p=db.products.find(x=>x.id===item.productId);if(!p||p[o.origin]<item.qty)return alert('Saldo insuficiente. Pedido não foi separado.');}for(const item of o.items){const p=db.products.find(x=>x.id===item.productId);p[o.origin]-=item.qty;}o.status='Separado';o.separatedAt=new Date().toISOString();save()});
 render();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";}
+let extractedPdfText='';
+function findMatch(pattern,text){const m=text.match(pattern);return m?m[1].trim():'';}
+$('#labelPdf').addEventListener('change',async e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ if(file.type!=='application/pdf'&&!file.name.toLowerCase().endsWith('.pdf')){alert('Selecione um arquivo PDF.');e.target.value='';return;}
+ if(!window.pdfjsLib){$('#pdfStatus').textContent='Não foi possível carregar o leitor de PDF. Verifique sua conexão e tente novamente.';return;}
+ $('#pdfStatus').textContent='Lendo etiqueta PDF...';$('#pdfPreview').classList.add('hidden');
+ try{
+  const data=new Uint8Array(await file.arrayBuffer()),pdf=await pdfjsLib.getDocument({data}).promise;let pages=[];
+  for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n),tc=await page.getTextContent();pages.push(tc.items.map(x=>x.str).join(' '));}
+  extractedPdfText=pages.join('\n');
+  $('#pdfExtracted').textContent=extractedPdfText.slice(0,7000);
+  $('#pdfStatus').textContent='PDF lido: '+file.name+' ('+pdf.numPages+' página(s)).';
+  $('#pdfPreview').classList.remove('hidden');
+ }catch(err){console.error(err);$('#pdfStatus').textContent='Erro ao ler o PDF. Tente baixar novamente a etiqueta original do Mercado Livre.';}
+});
+$('#applyPdf').addEventListener('click',()=>{
+ const t=extractedPdfText;
+ const shipment=findMatch(/Envio\s*:\s*([0-9\s]+)/i,t).replace(/\s/g,'');
+ const customer=findMatch(/(?:Cliente|Destinatário|Destinatario)\s*:?\s*([A-ZÀ-Ú][A-ZÀ-Úa-zà-ú' -]{3,})/i,t);
+ const cityState=findMatch(/(?:Destino|Cidade)\s*:?\s*([A-ZÀ-Úa-zà-ú .'-]+\s*[-,]\s*[A-Z]{2})/i,t);
+ const dest=cityState.match(/^(.+?)\s*[-,]\s*([A-Z]{2})$/);
+ const date=findMatch(/Despachar\s*:\s*[^,]+,?\s*(\d{1,2})[\/ -]([a-z]{3})/i,t);
+ const time=findMatch(/(?:antes das|até as|até às)\s*(\d{1,2}:\d{2})/i,t);
+ const orderInput=$('[name="number"]'),customerInput=$('[name="customer"]');
+ if(shipment)orderInput.value=shipment;
+ if(customer)customerInput.value=customer;
+ if(dest){$('[name="city"]').value=dest[1].trim();$('[name="state"]').value=dest[2].toUpperCase();}
+ if(date){const months={jan:'01',fev:'02',mar:'03',abr:'04',mai:'05',jun:'06',jul:'07',ago:'08',set:'09',out:'10',nov:'11',dez:'12'};const mm=months[date[2].toLowerCase()];if(mm){const year=(t.match(/20\d{2}/)||[new Date().getFullYear()])[0];$('[name="deadline"]').value=year+'-'+mm+'-'+date[1].padStart(2,'0');}}
+ if(time)$('[name="cutoff"]').value=time;
+ $('#pdfStatus').textContent='Dados sugeridos preenchidos. Revise os campos e selecione o estoque e os produtos manualmente.';
+ document.querySelector('#orderForm').scrollIntoView({behavior:'smooth',block:'start'});
+});
 </script></body></html>
