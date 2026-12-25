@@ -19,7 +19,7 @@ export default async (req: Request) => {
     }
     const key = crypto.randomUUID();
     await store.set(key, new Blob([file], { type: "application/pdf" }), {
-      metadata: { fileName: req.headers.get("x-file-name") || "etiqueta.pdf" },
+      metadata: { fileName: req.headers.get("x-file-name") || "etiqueta.pdf", uploadedAt: Date.now() },
     });
     return Response.json({ key, url: "/.netlify/functions/labels?key=" + encodeURIComponent(key) });
   }
