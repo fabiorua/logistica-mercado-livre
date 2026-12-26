@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS shared_app_state (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  state JSONB NOT NULL,
+  version BIGINT NOT NULL DEFAULT 1,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
