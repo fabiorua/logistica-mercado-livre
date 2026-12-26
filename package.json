@@ -3,10 +3,6 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@netlify/blobs": "^7.0.0",
-    "@netlify/database": "^2.0.1"
-  },
-  "engines": {
-    "node": ">=22.12.0"
+    "@netlify/blobs": "^7.0.0"
   }
 }
