@@ -1,6 +1,5 @@
 import { getStore } from "@netlify/blobs";
 
-const store = getStore("mercado-livre-shared-state");
 const STATE_KEY = "app-state-v1";
 const emptyState = { products: [], orders: [] };
 
@@ -10,16 +9,20 @@ function validState(value: unknown) {
     Array.isArray((value as any).orders);
 }
 
-async function readRecord() {
-  return await store.get(STATE_KEY, { type: "json" }) as
+async function readRecord(store: ReturnType<typeof getStore>) {
+  return await store.get(STATE_KEY, { type: "json", consistency: "strong" }) as
     | { state: { products: unknown[]; orders: unknown[] }; version: number }
     | null;
 }
 
 export default async (req: Request) => {
   try {
+    // Create the store inside each invocation so the function does not retain
+    // an expired Netlify-injected Blobs token in a warm runtime.
+    const store = getStore("mercado-livre-shared-state", { consistency: "strong" });
+
     if (req.method === "GET") {
-      const record = await readRecord();
+      const record = await readRecord(store);
       return Response.json(record || { state: null, version: 0 });
     }
 
@@ -46,7 +49,7 @@ export default async (req: Request) => {
       return Response.json({ error: "Cadastro maior que o limite de 1,5 MB." }, { status: 413 });
     }
 
-    const current = await readRecord();
+    const current = await readRecord(store);
 
     if (req.method === "POST") {
       if (current) {
