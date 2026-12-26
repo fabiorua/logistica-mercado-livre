@@ -131,7 +131,7 @@ initializeSharedDatabase();
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";}
-let extractedPdfText='';let selectedLabelUrl='';let selectedLabelName='';let activeStock='SP';
+let extractedPdfText='';let selectedLabelUrl='';let selectedLabelName='';let activeStock='BA';
 function findMatch(pattern,text){const m=text.match(pattern);return m?m[1].trim():'';}
 $('#labelPdf').addEventListener('change',async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
